@@ -4,7 +4,7 @@
 .dialogue{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:min(750px,92vw);padding:19px 23px;border-radius:22px;background:linear-gradient(140deg,#f2f0ddf5,#dcebdff2);color:#163633;box-shadow:0 22px 65px #061c2390;border:1px solid #f5fff0;max-height:calc(100dvh - 145px);overflow:auto}
 .dialogue header{display:flex;align-items:center;gap:11px;flex-wrap:wrap}.speaker{font-size:19px;font-weight:850}.dialogue .close{margin-left:auto;color:#183a33;line-height:1}.mood{font-size:12px;font-weight:750;color:#30473e;padding:4px 9px;background:#c6dfd0;border-radius:6px}.dialogue blockquote{font-size:clamp(17px,2.3vw,23px);line-height:1.5;font-weight:700;margin:9px 0 5px;min-height:1.5em}.cue{font-size:13px;color:#37584d;margin:0 0 12px}.choices{display:flex;flex-wrap:wrap;gap:7px}.choice{padding:7px 11px;border:1px solid #66887a90;background:#fafbf29c;border-radius:9px;font-size:14px;font-weight:690}.choice:hover{background:#c5e1cf}.choice:focus-visible{outline-color:#305d4a}.record{font-size:13px;margin:10px 0 0;padding:7px 10px;border-left:3px solid #729481;background:#c8ded08f}.in-dialogue .controls{display:none}.in-dialogue .status{display:none}.in-dialogue .dock .hint{display:none}
 @media(max-width:650px){.dialogue{bottom:74px;padding:14px 16px}.choice{font-size:13px}.panel{max-height:75vh;overflow:auto}}
-</style></head><body><canvas id="world" aria-label="숲과 강이 이어지는 3D 전시 공간"></canvas><div class="ui">
+</style></head><body><canvas id="world" tabindex="0" aria-label="숲과 강이 이어지는 3D 전시 공간"></canvas><div class="ui">
 <header class="top"><div class="brand"><span>✳</span>ANIMAL HARMONY WORLD</div><div class="tools"><button class="pill" id="guide">전시 안내</button><button class="pill" id="shot" aria-label="3D 장면 스크린샷">촬영</button></div></header>
 <div class="status" id="status" aria-live="polite" hidden></div>
 <main class="hero"><div class="eyebrow">2030 VIRTUAL EXHIBITION · VIVERSE PILOT</div><h1>Animal<br><i>Harmony</i><br>World</h1><p>인간과 동물이 함께 살아가고<br>소통하는 가상 세계</p><button class="main" id="enter">숲으로 들어가기</button></main>
@@ -22,14 +22,14 @@ const q=id=>document.getElementById(id);
 const canvas=q('world'), gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
 if(!gl){q('error').hidden=false;throw Error('WebGL unavailable')}
 const vertex=`
-attribute vec3 p;attribute vec3 c;uniform vec3 eye,r,u,f,offset;uniform float aspect,shift,scale;varying vec3 color;varying float depth;varying vec3 wp;
-void main(){vec3 world=p+offset;world.y+=shift;vec3 d=world-eye;float z=dot(d,f);depth=z;color=c;wp=world;gl_Position=vec4(dot(d,r)*scale/aspect,dot(d,u)*scale,z*1.002-.14,z);}`;
+attribute vec3 p;attribute vec3 c;uniform vec3 eye,r,u,f,offset;uniform float aspect,shift,scale,time,water,heading;varying vec3 color;varying float depth;varying vec3 wp;
+void main(){vec3 world=vec3(p.x*cos(heading)+p.z*sin(heading),p.y,-p.x*sin(heading)+p.z*cos(heading))+offset;world.y+=shift+water*(.018*sin(world.z*2.-time*2.)+.012*sin(world.x*3.+time));vec3 d=world-eye;float z=dot(d,f);depth=z;color=c;wp=world;gl_Position=vec4(dot(d,r)*scale/aspect,dot(d,u)*scale,z*1.002-.14,z);}`;
 const fragment=`
-precision mediump float;uniform float opacity;varying vec3 color;varying float depth;varying vec3 wp;
-void main(){float fog=1.-exp(-max(depth,0.)*.023);float sun=exp(-dot(wp.xz-vec2(4.,-1.),wp.xz-vec2(4.,-1.))*.036);vec3 lit=color*(1.30+.30*sun)+vec3(.11,.09,.025)*(.45+sun);gl_FragColor=vec4(mix(lit,vec3(.73,.83,.57),fog*.70),opacity);}`;
+precision mediump float;uniform float opacity,time,water;varying vec3 color;varying float depth;varying vec3 wp;
+void main(){float fog=1.-exp(-max(depth,0.)*.023);float sun=exp(-dot(wp.xz-vec2(4.,-1.),wp.xz-vec2(4.,-1.))*.036);vec3 surface=color+water*vec3(.07,.11,.10)*pow(.5+.5*sin(wp.z*5.-time*3.+sin(wp.x*2.)),6.);vec3 lit=surface*(1.30+.30*sun)+vec3(.11,.09,.025)*(.45+sun);gl_FragColor=vec4(mix(lit,vec3(.73,.83,.57),fog*.70),opacity);}`;
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);gl.useProgram(program);
-const uniforms=Object.fromEntries(['eye','r','u','f','offset','aspect','shift','scale','opacity'].map(n=>[n,gl.getUniformLocation(program,n)]));
+const uniforms=Object.fromEntries(['eye','r','u','f','offset','aspect','shift','scale','opacity','time','water','heading'].map(n=>[n,gl.getUniformLocation(program,n)]));
 const attributes=['p','c'].map(n=>gl.getAttribLocation(program,n));attributes.forEach(i=>gl.enableVertexAttribArray(i));gl.enable(gl.DEPTH_TEST);
 const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -46,7 +46,9 @@ function pack(){const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);g
 const river=z=>11+3.4*Math.sin(z*.13);
 const height=(x,z)=>.14*Math.sin(x*.48)*Math.cos(z*.33)+.12*Math.sin(z*.6)-.42*Math.exp(-((x-river(z))**2)/8);
 for(let z=-62;z<32;z+=1.5)for(let x=-56;x<56;x+=1.5){const cell=rgb(['284d38','2c533b','31583d','365e42','3a6145'][Math.floor(rand()*5)]);const pt=(a,b)=>[a,height(a,b),b];quad(pt(x,z),pt(x+1.5,z),pt(x+1.5,z+1.5),pt(x,z+1.5),cell)}
+const terrain=pack();
 for(let z=-61;z<31;z+=.65){const a=river(z),b=river(z+.65),col=rgb(rand()<.24?'468f86':'3b827d');quad([a-2.65,-.13,z],[a+2.65,-.13,z],[b+2.65,-.13,z+.65],[b-2.65,-.13,z+.65],col,false);if(rand()<.8){const x=a+(rand()-.5)*4;quad([x,-.12,z],[x+rand()*1.4,-.12,z],[x+.7,-.12,z+.06],[x,-.12,z+.06],rgb('76b8a0'),false)}}
+const flowingWater=pack();
 const path=z=>-1+2.5*Math.sin(z*.14);
 for(let z=-43;z<22;z+=.7){const p=(v,o)=>[path(v)+o,height(path(v)+o,v)+.036,v];quad(p(z,-1),p(z,1),p(z+.7,1),p(z+.7,-1),rgb(rand()<.4?'716a4b':'796f51'))}
 const stops=[{x:0,z:5,type:'전시 안내',name:'숲의 안내자',text:'이 숲에는 여우와 노루가 살고 있어요. 먼저 행동을 살펴보고 오늘 기분이 어떤지 물어보세요. 대화는 가상으로 구성되어 있어요. 강가에서는 서식지를 함께 돌볼 수 있어요.',act:'숲 지도 보기',reply:'아래의 지점을 선택하면 바로 이동할 수 있어요. 천천히 걸으며 강과 숲을 둘러봐도 좋아요.'},{x:4,z:-1,name:'붉은여우 모루'},{x:-4.8,z:-10,name:'노루 이슬'},{x:6.5,z:-17,type:'공존 활동 · 강가 정화',name:'강가를 함께 돌봐요',text:'강가에 버려진 쓰레기를 수거해 동물들이 물을 마시고 몸을 숨길 수 있는 공간을 지켜 주세요.',act:'쓰레기 수거하기'}];
@@ -75,6 +77,24 @@ function deer(){const brown=rgb('9b6746'), tan=rgb('c19166');ell(0,1.08,-.25,.38
 for(const x of [-.22,.22]){ell(x*1.35,1.99,.59,.22,.105,.072,tan,8,5,x>0?.65:-.65);ell(x*.83,1.9,.835,.035,.044,.04,dark);for(const z of [-.77,.22]){tube([x,.9,z],[x,.42,z-.07],.104,.057,brown);tube([x,.42,z-.07],[x,.09,z+.03],.06,.04,tan);ell(x,.075,z+.055,.067,.06,.101,dark)}}}
 function guide(){ell(0,1,0,.24,.29,.24,teal);ell(0,1.07,.16,.185,.13,.12,rgb('23564c'));for(const x of [-.075,.075])ell(x,1.09,.265,.026,.034,.02,ivory);for(const x of [-.29,.29])ell(x,.99,0,.09,.13,.095,teal);ring(0,.75,0,.29,.025,teal)}
 const models=[guide,fox,deer].map(fn=>{fn();return pack()});
+// A river fish arcs from water level up to the player's waist (0.85 units).
+ell(0,0,0,.12,.12,.35,rgb('e9b65f'),9,5);
+tri([0,0,-.25],[-.19,.04,-.51],[.19,.04,-.51],rgb('df8950'));
+for(const side of [-1,1])ell(side*.105,.04,.16,.025,.027,.028,dark,5,3);
+const fish=pack();
+const homes=stops.map(s=>({x:s.x,z:s.z}));
+const patrol={1:{angle:0,speed:.65,radius:2.2},2:{angle:2.2,speed:1.15,radius:3.1}};
+function moveResidents(dt,t){
+  // Pause the animal being spoken to so its face stays framed throughout dialogue.
+  for(const i of [1,2]){
+    if(talking===i)continue;
+    const route=patrol[i];route.angle+=dt*route.speed/route.radius;
+    stops[i].x=homes[i].x+Math.cos(route.angle)*route.radius;
+    stops[i].z=homes[i].z+Math.sin(route.angle)*route.radius*.72;
+  }
+  stops[0].x=homes[0].x+Math.cos(t*.35)*1.4;
+  stops[0].z=homes[0].z+Math.sin(t*.35)*1.4;
+}
 for(let i=0;i<stops.length;i++){const s=stops[i];const y=Math.max(.09,height(s.x,s.z)+.08);ring(s.x,y,s.z,1.27,.04,teal);ring(s.x,y-.012,s.z,1.42,.013,rgb('78bfa0'));ell(s.x,y-.04,s.z,1.26,.035,1.26,rgb('406655'),18,3)}
 const rings=pack();
 const motes=[];for(let i=0;i<68;i++)motes.push([(rand()-.5)*49,.45+rand()*9,12-rand()*55,rand()*7]);ell(0,0,0,.037,.037,.037,rgb('e1ed9a'),5,3);const mote=pack();
@@ -209,7 +229,7 @@ window.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if(key==='escape'){q('panel').hidden=true;closeDialogue();return}
   if(e.altKey||e.ctrlKey||e.metaKey)return;
-  if(key==='e'){
+  if(e.code==='KeyE'||key==='e'||key==='ㄷ'){
     e.preventDefault();if(e.repeat)return;
     if(talking){
       const state=states[talking],topics=['feeling','hungry','watch','help'];
@@ -222,14 +242,15 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(!started||talking)return;
-  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){keys.add(key);e.preventDefault()}
+  const moveKey=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d'})[e.code]||key;
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(moveKey)){keys.add(moveKey);e.preventDefault()}
 });
-window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
+window.addEventListener('keyup',e=>keys.delete(({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d'})[e.code]||e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)});
-canvas.onpointerdown=e=>{if(!started||talking)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.007;pitch=Math.max(-.35,Math.min(.4,pitch+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointerdown=e=>{canvas.focus({preventScroll:true});if(!started||talking)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.007;pitch=Math.max(-.35,Math.min(.4,pitch+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};canvas.onlostpointercapture=()=>drag=null;
 q('shot').onclick=()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='animal-harmony-world.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
-function draw(model,offset=[0,0,0],shift=0){gl.uniform3fv(uniforms.offset,offset);gl.uniform1f(uniforms.shift,shift);gl.bindBuffer(gl.ARRAY_BUFFER,model.buf);attributes.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12));gl.drawArrays(gl.TRIANGLES,0,model.count)}
-function frame(ms){const t=ms*.001,dt=Math.min(.035,t-last);last=t;
+function draw(model,offset=[0,0,0],shift=0,heading=0){gl.uniform1f(uniforms.heading,heading);gl.uniform3fv(uniforms.offset,offset);gl.uniform1f(uniforms.shift,shift);gl.bindBuffer(gl.ARRAY_BUFFER,model.buf);attributes.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12));gl.drawArrays(gl.TRIANGLES,0,model.count)}
+function frame(ms){const t=ms*.001,dt=Math.min(.035,t-last);last=t;moveResidents(dt,t);
 const ratio=Math.min(devicePixelRatio,1.7);const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);
 const dir=[Math.sin(yaw),0,-Math.cos(yaw)], right=[Math.cos(yaw),0,Math.sin(yaw)];
 if(started){const down=(a,b)=>Number(keys.has(a)||keys.has(b));const v=down('w','arrowup')-down('s','arrowdown'),j=down('d','arrowright')-down('a','arrowleft');walking=Boolean(v||j);if(walking){const speed=dt*5.8/(Math.hypot(v,j)||1),nx=Math.max(-38,Math.min(38,x+(dir[0]*v+right[0]*j)*speed)),nz=Math.max(-52,Math.min(21,z+(dir[2]*v+right[2]*j)*speed));if(Math.abs(nx-river(nz))>2.7||Math.abs(x-river(z))<2.7){x=nx;z=nz}}
@@ -254,12 +275,17 @@ if(cameraBlend>.005&&lastTalking){
 }
 const f=unit(sub(center,eye)),r=unit(cross(f,[0,1,0])),u=cross(r,f);
 gl.uniform1f(uniforms.opacity,1);gl.clearColor(.73,.83,.57,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [name,val] of Object.entries({eye,r,u,f}))gl.uniform3fv(uniforms[name],val);gl.uniform1f(uniforms.aspect,aspect);gl.uniform1f(uniforms.scale,scale);
+gl.uniform1f(uniforms.time,t);gl.uniform1f(uniforms.water,0);draw(terrain);
+gl.uniform1f(uniforms.water,1);draw(flowingWater);gl.uniform1f(uniforms.water,0);
 draw(scene);draw(rings);
+const jumpPhase=(t*.65)%1,jump=jumpPhase<.65?Math.sin(jumpPhase/.65*Math.PI):0;
+const fishZ=-16+Math.sin(t*.7)*.4,fishX=river(fishZ)-.4;
+draw(fish,[fishX,-.20+1.05*jump,fishZ]);
 stops.forEach((s,i)=>{if(i===3&&cleaned===3)return;const yy=Math.max(height(s.x,s.z),.035);if(i!==3){
   const mood=states[i]?.stage;
   const step=mood==='wary'?-.30:0;
-  const breathe=Math.sin(t*(mood==='wary'?4:2)+i)*(i===0?.12:mood==='wary'?.052:.023);
-  draw(models[i],[s.x,yy,s.z+step],breathe);
+  const breathe=Math.sin(t*(mood==='wary'?4:2)+i)*(i===0?.12:mood==='wary'?.052:.023)+(i>0&&talking!==i?Math.abs(Math.sin(t*(i===2?8:5)))*.065:0);
+  draw(models[i],[s.x,yy,s.z+step],breathe,i>0&&talking!==i?Math.atan2(-Math.sin(patrol[i].angle),.72*Math.cos(patrol[i].angle)):0);
 }else for(let j=cleaned;j<3;j++){const a=[-.55,0,.55][j],b=j%2*.7;draw(litter[j],[s.x+a,yy,s.z+b])}});
 for(const [mx,my,mz,phase] of motes)draw(mote,[mx+Math.sin(t*.55+phase)*.6,my+Math.sin(t*1.2+phase)*.24,mz]);
 if(started&&!talking&&cameraBlend<.05)draw(avatar,[x,gy,z],walking?Math.abs(Math.sin(t*9))*.075:0);
