@@ -1,0 +1,232 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2030 Animal Harmony World</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b2422;color:#f1fbef;font:16px/1.55 system-ui,sans-serif}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:2px solid #f1d89e;outline-offset:3px}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}body:after{content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#071b1bd9,transparent 63%),linear-gradient(0deg,#091d22b0,transparent 30%);z-index:1}.ui{position:absolute;inset:0;z-index:2;pointer-events:none}.ui button,.glass{pointer-events:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:23px 4vw;gap:14px}.brand{font-weight:800;letter-spacing:.14em;font-size:13px}.brand span{color:#b9eac9;margin-right:10px;font-size:21px}.tools{display:flex;gap:8px}.pill,.glass{border:1px solid #e3fff34a;background:#10312fc9;backdrop-filter:blur(16px);border-radius:25px}.pill{padding:8px 15px;font-size:13px}.pill:hover,.place:hover{background:#396359}.hero{position:absolute;left:6vw;top:23%;max-width:490px}.eyebrow{color:#c0eacb;font-size:12px;letter-spacing:.22em;font-weight:750}.hero h1{font-size:clamp(42px,6.8vw,105px);line-height:.85;letter-spacing:-.075em;margin:20px 0 25px;font-weight:850}.hero h1 i{font-style:normal;color:#c6f1d2}.hero p{max-width:360px;color:#e2efe6}.main{background:#c9f0cf;color:#102e25;border:0;border-radius:25px;padding:11px 22px;font-weight:800;margin-top:9px}.main:hover{background:#f3efd5}.dock{position:absolute;bottom:25px;left:4vw;right:4vw;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.places{display:flex;gap:7px;padding:7px;border-radius:20px}.place{background:transparent;border:0;border-radius:13px;padding:8px 12px;white-space:nowrap;font-size:13px}.place[aria-current=true]{background:#c8f2cd;color:#142e25}.hint{font-size:12px;color:#e3eee5;text-align:right}.bubble{position:absolute;transform:translate(-50%,-100%);padding:6px 13px;background:#133b34db;border:1px solid #d1ffea94;border-radius:21px;font-size:13px;white-space:nowrap;box-shadow:0 0 24px #afffd643}.panel{position:absolute;right:4vw;top:18%;width:min(365px,92vw);padding:22px 24px;box-shadow:0 20px 70px #09232075}.panel h2{margin:5px 0;font-size:29px;line-height:1.2}.panel p{margin:12px 0}.close{float:right;background:transparent;border:0;font-size:20px}.controls{position:absolute;left:4vw;bottom:90px;display:none;grid-template-columns:repeat(3,41px);gap:4px}.controls button{padding:6px;border-radius:13px}.controls button:first-child{grid-column:2}.controls button:nth-child(2){grid-column:1}[hidden]{display:none!important}.tour .hero{display:none}.tour:after{background:linear-gradient(0deg,#091d2285,transparent 27%)}.status{position:absolute;top:77px;left:4vw;font-size:13px;color:#e0fae8;text-shadow:0 2px 8px #000}.error{position:absolute;z-index:5;inset:30% 15%;padding:25px}@media(pointer:coarse){.tour .controls{display:grid}}@media(max-width:650px){.hero{top:20%;left:6vw}.hero h1{font-size:clamp(42px,12vw,68px)}.hint{display:none}.dock{bottom:14px;overflow-x:auto}.place{padding:8px}.panel{top:20%;z-index:3}.top{padding:12px 4vw}.brand{letter-spacing:.02em}.brand span{margin-right:5px}.pill{padding:6px 10px}}
+
+.dialogue{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:min(750px,92vw);padding:19px 23px;border-radius:22px;background:linear-gradient(140deg,#f2f0ddf5,#dcebdff2);color:#163633;box-shadow:0 22px 65px #061c2390;border:1px solid #f5fff0;max-height:calc(100dvh - 145px);overflow:auto}
+.dialogue header{display:flex;align-items:center;gap:11px;flex-wrap:wrap}.speaker{font-size:19px;font-weight:850}.dialogue .close{margin-left:auto;color:#183a33;line-height:1}.mood{font-size:12px;font-weight:750;color:#30473e;padding:4px 9px;background:#c6dfd0;border-radius:6px}.dialogue blockquote{font-size:clamp(17px,2.3vw,23px);line-height:1.5;font-weight:700;margin:9px 0 5px;min-height:1.5em}.cue{font-size:13px;color:#37584d;margin:0 0 12px}.choices{display:flex;flex-wrap:wrap;gap:7px}.choice{padding:7px 11px;border:1px solid #66887a90;background:#fafbf29c;border-radius:9px;font-size:14px;font-weight:690}.choice:hover{background:#c5e1cf}.choice:focus-visible{outline-color:#305d4a}.record{font-size:13px;margin:10px 0 0;padding:7px 10px;border-left:3px solid #729481;background:#c8ded08f}.in-dialogue .controls{display:none}.in-dialogue .status{display:none}.in-dialogue .dock .hint{display:none}
+@media(max-width:650px){.dialogue{bottom:74px;padding:14px 16px}.choice{font-size:13px}.panel{max-height:75vh;overflow:auto}}
+</style></head><body><canvas id="world" aria-label="숲과 강이 이어지는 3D 전시 공간"></canvas><div class="ui">
+<header class="top"><div class="brand"><span>✳</span>ANIMAL HARMONY WORLD</div><div class="tools"><button class="pill" id="guide">전시 안내</button><button class="pill" id="shot" aria-label="3D 장면 스크린샷">촬영</button></div></header>
+<div class="status" id="status" aria-live="polite" hidden></div>
+<main class="hero"><div class="eyebrow">2030 VIRTUAL EXHIBITION · VIVERSE PILOT</div><h1>Animal<br><i>Harmony</i><br>World</h1><p>인간과 동물이 함께 살아가고<br>소통하는 가상 세계</p><button class="main" id="enter">숲으로 들어가기</button></main>
+<button class="bubble" id="bubble" hidden></button>
+<section class="panel glass" id="panel" aria-labelledby="title" hidden><button class="close" id="close" aria-label="닫기">×</button><div class="eyebrow" id="type"></div><h2 id="title"></h2><p id="detail"></p><button class="main" id="act"></button><p id="reply" aria-live="polite" hidden></p></section>
+<section class="dialogue glass" id="dialogue" aria-labelledby="speaker" hidden>
+<header><div class="speaker" id="speaker"></div><div class="mood" id="mood"></div><button class="close" id="endDialogue" aria-label="대화 닫기">×</button></header>
+<div aria-live="polite" aria-atomic="true"><blockquote id="line"></blockquote><p class="cue" id="cue"></p><p class="record" id="record" hidden></p></div>
+<div class="choices" id="choices"></div></section>
+<div class="controls" aria-label="이동"><button class="pill" data-key="w" aria-label="앞">↑</button><button class="pill" data-key="a" aria-label="왼쪽">←</button><button class="pill" data-key="s" aria-label="뒤">↓</button><button class="pill" data-key="d" aria-label="오른쪽">→</button></div>
+<footer class="dock"><nav class="places glass" aria-label="전시 지점"><button class="place" data-stop="0">숲 입구</button><button class="place" data-stop="1">여우 쉼터</button><button class="place" data-stop="2">사슴 숲</button><button class="place" data-stop="3">강가 정화</button></nav><div class="hint">W A S D 이동 · 드래그 시점 조절 · E 대화</div></footer></div>
+<div class="error glass" id="error" hidden>이 전시를 탐험하려면 WebGL을 사용할 수 있는 브라우저가 필요합니다.</div>
+<script>
+const q=id=>document.getElementById(id);
+const canvas=q('world'), gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+if(!gl){q('error').hidden=false;throw Error('WebGL unavailable')}
+const vertex=`
+attribute vec3 p;attribute vec3 c;uniform vec3 eye,r,u,f,offset;uniform float aspect,shift,scale;varying vec3 color;varying float depth;varying vec3 wp;
+void main(){vec3 world=p+offset;world.y+=shift;vec3 d=world-eye;float z=dot(d,f);depth=z;color=c;wp=world;gl_Position=vec4(dot(d,r)*scale/aspect,dot(d,u)*scale,z*1.002-.14,z);}`;
+const fragment=`
+precision mediump float;varying vec3 color;varying float depth;varying vec3 wp;
+void main(){float fog=1.-exp(-max(depth,0.)*.023);float sun=exp(-dot(wp.xz-vec2(4.,-1.),wp.xz-vec2(4.,-1.))*.036);vec3 lit=color*(.91+.28*sun)+vec3(.075,.047,.012)*sun;gl_FragColor=vec4(mix(lit,vec3(.43,.64,.57),fog*.86),1.);}`;
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);gl.useProgram(program);
+const uniforms=Object.fromEntries(['eye','r','u','f','offset','aspect','shift','scale'].map(n=>[n,gl.getUniformLocation(program,n)]));
+const attributes=['p','c'].map(n=>gl.getAttribLocation(program,n));attributes.forEach(i=>gl.enableVertexAttribArray(i));gl.enable(gl.DEPTH_TEST);
+const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+let seed=28651;function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);
+let mesh=[];const light=unit([-.55,.9,.38]);
+function tri(a,b,c,col,lit=true){const n=unit(cross(sub(b,a),sub(c,a)));const s=lit?.65+.35*Math.abs(dot(n,light)):1;for(const p of [a,b,c])mesh.push(...p,...col.map(v=>v*s))}
+function quad(a,b,c,d,col,lit){tri(a,b,c,col,lit);tri(a,c,d,col,lit)}
+function ell(x,y,z,rx,ry,rz,col,steps=9,rings=6,tilt=0){const cs=Math.cos(tilt),sn=Math.sin(tilt);const point=(i,j)=>{const a=i/steps*Math.PI*2,b=j/rings*Math.PI;const px=rx*Math.cos(a)*Math.sin(b),py=ry*Math.cos(b);return[x+px*cs-py*sn,y+px*sn+py*cs,z+rz*Math.sin(a)*Math.sin(b)]};for(let j=0;j<rings;j++)for(let i=0;i<steps;i++)quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),col)}
+function tube(a,b,ra,rb,col,sides=8){const d=unit(sub(b,a)),x=unit(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),y=cross(d,x);const p=(v,r,i)=>v.map((t,j)=>t+r*(x[j]*Math.cos(i/sides*6.283185)+y[j]*Math.sin(i/sides*6.283185)));for(let i=0;i<sides;i++)quad(p(a,ra,i),p(a,ra,i+1),p(b,rb,i+1),p(b,rb,i),col)}
+function ring(x,y,z,r,w,col){for(let i=0;i<64;i++){const p=(j,k)=>[x+Math.cos(j/64*6.283185)*k,y,z+Math.sin(j/64*6.283185)*k];quad(p(i,r),p(i+1,r),p(i+1,r+w),p(i,r+w),col,false)}}
+function pack(){const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.STATIC_DRAW);const count=mesh.length/6;mesh=[];return{buf,count}}
+const river=z=>11+3.4*Math.sin(z*.13);
+const height=(x,z)=>.14*Math.sin(x*.48)*Math.cos(z*.33)+.12*Math.sin(z*.6)-.42*Math.exp(-((x-river(z))**2)/8);
+for(let z=-62;z<32;z+=1.5)for(let x=-56;x<56;x+=1.5){const cell=rgb(['284d38','2c533b','31583d','365e42','3a6145'][Math.floor(rand()*5)]);const pt=(a,b)=>[a,height(a,b),b];quad(pt(x,z),pt(x+1.5,z),pt(x+1.5,z+1.5),pt(x,z+1.5),cell)}
+for(let z=-61;z<31;z+=.65){const a=river(z),b=river(z+.65),col=rgb(rand()<.24?'468f86':'3b827d');quad([a-2.65,-.13,z],[a+2.65,-.13,z],[b+2.65,-.13,z+.65],[b-2.65,-.13,z+.65],col,false);if(rand()<.8){const x=a+(rand()-.5)*4;quad([x,-.12,z],[x+rand()*1.4,-.12,z],[x+.7,-.12,z+.06],[x,-.12,z+.06],rgb('76b8a0'),false)}}
+const path=z=>-1+2.5*Math.sin(z*.14);
+for(let z=-43;z<22;z+=.7){const p=(v,o)=>[path(v)+o,height(path(v)+o,v)+.036,v];quad(p(z,-1),p(z,1),p(z+.7,1),p(z+.7,-1),rgb(rand()<.4?'716a4b':'796f51'))}
+const stops=[{x:0,z:5,type:'전시 안내',name:'숲의 안내자',text:'이 숲에는 여우와 노루가 살고 있어요. 먼저 행동을 살펴보고 오늘 기분이 어떤지 물어보세요. 대화는 가상으로 구성되어 있어요. 강가에서는 서식지를 함께 돌볼 수 있어요.',act:'숲 지도 보기',reply:'아래의 지점을 선택하면 바로 이동할 수 있어요. 천천히 걸으며 강과 숲을 둘러봐도 좋아요.'},{x:4,z:-1,name:'붉은여우 모루'},{x:-4.8,z:-10,name:'노루 이슬'},{x:6.5,z:-17,type:'공존 활동 · 강가 정화',name:'강가를 함께 돌봐요',text:'강가에 버려진 쓰레기를 수거해 동물들이 물을 마시고 몸을 숨길 수 있는 공간을 지켜 주세요.',act:'쓰레기 수거하기'}];
+for(let i=0;i<230;i++){const x=(rand()-.5)*98,z=18-rand()*76;if(Math.abs(x-river(z))<4||Math.abs(x-path(z))<2.6||stops.some(s=>Math.hypot(s.x-x,s.z+2.5-z)<5.8)||Math.hypot(x+3.6,z-11.9)<3)continue;
+const h=4+rand()*12,y=height(x,z),rad=.25+h*.041,lean=(rand()-.5)*2;
+tube([x,y,z],[x+lean,y+h*.92,z+.4],rad,rad*.37,rgb(i%2?'423f36':'534837'));
+for(let j=0;j<4;j++){const a=j*1.72+i,bx=x+Math.sin(a)*h*.19,bz=z+Math.cos(a)*h*.17,by=y+h*(.63+j*.093);tube([x+lean*.6,by-1.45,z],[bx,by,bz],rad*.48,.055,rgb('51483a'),5);ell(bx,by+.45,bz,h*.23,h*.13,h*.2,rgb(['37644b','4e7651','254d42','648653'][j]),7,4)}}
+for(let i=0;i<1700;i++){const x=(rand()-.5)*79,z=22-rand()*73;if(Math.abs(x-river(z))<2.5||Math.abs(x-path(z))<1.25)continue;const y=height(x,z),h=.12+rand()*.61;const c=rgb(['4f8352','61945b','739967','9db879'][i%4]);for(let j=0;j<3;j++){const o=(j-1)*.16;tri([x+o-.07,y,z],[x+o+.08,y,z+.09],[x+o*2,y+h,z+.22],c)}if(i%13===0)ell(x,y+h,z+.22,.095,.07,.095,rgb(i%2?'c6db9b':'e6baa3'),5,3)}
+for(let i=0;i<110;i++){const x=(rand()-.5)*78,z=20-rand()*68;if(Math.abs(x-path(z))<1.2)continue;ell(x,height(x,z)+.07,z,.25+rand()*.62,.13+rand()*.46,.28+rand()*.54,rgb(i%2?'647267':'53695e'),7,4)}
+const scene=pack();
+const ivory=rgb('f0dbb6'), dark=rgb('292b2c'), teal=rgb('a5f4d0');
+function fox(){const red=rgb('d67b48'), orange=rgb('ef9856');ell(0,.64,-.2,.34,.36,.67,red);ell(0,.76,.23,.25,.37,.28,ivory);ell(0,1.08,.43,.34,.32,.31,orange);ell(0,.96,.67,.24,.17,.26,ivory);ell(0,1,.87,.09,.07,.08,dark);
+for(const x of [-.2,.2]){tube([x,1.22,.42],[x*1.38,1.66,.39],.16,0,red,5);tube([x,1.27,.49],[x*1.38,1.57,.43],.085,0,ivory,4);ell(x*.88,1.13,.66,.039,.048,.048,dark);for(const z of [-.56,.18]){tube([x,.53,z],[x,.12,z+.025],.11,.069,red);ell(x,.1,z+.056,.093,.085,.116,dark)}}
+ell(-.35,.63,-.91,.29,.24,.54,orange,9,6,.35);ell(-.47,.69,-1.27,.22,.2,.27,ivory)}
+function deer(){const brown=rgb('9b6746'), tan=rgb('c19166');ell(0,1.08,-.25,.38,.39,.81,brown);ell(0,1.11,-.91,.27,.28,.22,ivory);tube([0,1.1,.23],[0,1.83,.59],.26,.17,tan);ell(0,1.83,.65,.24,.28,.3,tan);ell(0,1.72,.865,.175,.13,.22,ivory);ell(0,1.76,1.04,.07,.053,.06,dark);
+for(const x of [-.22,.22]){ell(x*1.35,1.99,.59,.22,.105,.072,tan,8,5,x>0?.65:-.65);ell(x*.83,1.9,.835,.035,.044,.04,dark);for(const z of [-.77,.22]){tube([x,.9,z],[x,.42,z-.07],.104,.057,brown);tube([x,.42,z-.07],[x,.09,z+.03],.06,.04,tan);ell(x,.075,z+.055,.067,.06,.101,dark)}}}
+function guide(){ell(0,1,0,.24,.29,.24,teal);ell(0,1.07,.16,.185,.13,.12,rgb('23564c'));for(const x of [-.075,.075])ell(x,1.09,.265,.026,.034,.02,ivory);for(const x of [-.29,.29])ell(x,.99,0,.09,.13,.095,teal);ring(0,.75,0,.29,.025,teal)}
+const models=[guide,fox,deer].map(fn=>{fn();return pack()});
+for(let i=0;i<stops.length;i++){const s=stops[i];const y=Math.max(.09,height(s.x,s.z)+.08);ring(s.x,y,s.z,1.27,.04,teal);ring(s.x,y-.012,s.z,1.42,.013,rgb('78bfa0'));ell(s.x,y-.04,s.z,1.26,.035,1.26,rgb('406655'),18,3)}
+const rings=pack();
+const motes=[];for(let i=0;i<68;i++)motes.push([(rand()-.5)*49,.45+rand()*9,12-rand()*55,rand()*7]);ell(0,0,0,.037,.037,.037,rgb('e1ed9a'),5,3);const mote=pack();
+ell(0,1.49,0,.22,.25,.21,rgb('e4bd95'));ell(0,1.64,-.025,.23,.16,.225,rgb('344740'));ell(0,1.01,0,.28,.34,.19,rgb('b4d8a0'));ell(0,1.04,.15,.19,.23,.095,rgb('736b4d'));for(const x of [-.16,.16]){tube([x,.81,0],[x,.18,.02],.105,.073,rgb('374d4e'));ell(x,.12,-.045,.105,.09,.17,dark);tube([x*1.47,1.23,0],[x*2.1,.85,.01],.092,.066,rgb('b4d8a0'))}const avatar=pack();
+const animals = {
+  1: {
+    cue: '코를 킁킁거리며 풀숲 냄새를 맡아요.',
+    waryCue: '바스락 소리에 귀를 돌리고 잠시 움직임을 멈춰요.',
+    calmCue: '긴장이 풀린 듯 천천히 풀숲 쪽으로 몸을 돌려요.',
+    hello: '안녕! 풀숲에서 무슨 냄새가 나는지 살펴보고 있었어.',
+    hungry: '응, 조금 배고파. 이 근처에서 먹이를 찾아보려던 참이야.',
+    feeling: '조금 궁금하기도 하고 조심스럽기도 해. 낯선 소리가 나면 일단 귀를 기울여.',
+    tooClose: '앗, 잠깐! 조금만 떨어져 줄래? 갑자기 가까워지면 깜짝 놀라.',
+    help: '여기서 조금만 기다려 줄래? 내가 직접 찾아볼 수 있어.',
+    calm: '고마워! 조용해지니까 어디서 소리가 나는지 더 잘 들려.',
+    note: '모루는 배가 고파 먹이를 찾고 있었어요. 조용히 기다려 주자 긴장이 풀렸어요.',
+    fact: '붉은여우는 작은 동물과 곤충, 열매 등 다양한 먹이를 먹어요. 조용한 풀숲은 몸을 숨기고 먹이를 찾을 수 있는 곳이에요.'
+  },
+  2: {
+    cue: '귀를 세우고 고개를 든 채 주변을 살펴요.',
+    waryCue: '한 발 뒤로 물러서며 귀를 움직여요.',
+    calmCue: '고개를 천천히 내리고 다시 풀잎을 살펴요.',
+    hello: '안녕… 저쪽에서 소리가 났는데, 혹시 너도 들었어?',
+    hungry: '지금은 괜찮아. 아까 어린잎을 좀 먹었거든. 아직 저쪽 소리가 신경 쓰여.',
+    feeling: '조금 긴장돼. 누가 가까이 있는지 먼저 살펴보고 싶어.',
+    tooClose: '잠깐만, 조금만 더 떨어져 줄래? 천천히 살펴볼 시간이 필요해.',
+    help: '한 걸음만 뒤로 가 줄래? 거기서 기다려 주면 마음이 놓일 것 같아.',
+    calm: '응, 거기면 괜찮아. 천천히 인사해 줘서 고마워.',
+    note: '이슬은 배고픔보다 낯선 소리를 신경 쓰고 있었어요. 거리를 두자 긴장이 풀렸어요.',
+    fact: '노루는 어린잎과 풀을 먹어요. 낯선 소리에 귀를 세우고 잠시 멈춰 주변을 살피기도 해요.'
+  }
+};
+const states={1:{stage:'initial',last:null},2:{stage:'initial',last:null}};
+let started=false,active=0,opened=0,talking=0,cleaned=0;const met=new Set(), understood=new Set(), keys=new Set();
+let x=0,z=8,yaw=0,pitch=0,drag=null,walking=false,last=0,cameraBlend=0,lastTalking=0,restoreBubbleFocus=false;
+function closeDialogue(restore=true){
+  const wasTalking=talking;
+  talking=0;
+  q('dialogue').hidden=true;
+  document.body.classList.remove('in-dialogue');
+  if(restore&&wasTalking)restoreBubbleFocus=true;
+}
+function select(i){const s=stops[i];closeDialogue(false);started=true;document.body.classList.add('tour');active=i;x=s.x;z=s.z+3.05;yaw=0;pitch=0;q('panel').hidden=true;update()}
+function update(){document.querySelectorAll('.place').forEach((b,i)=>b.setAttribute('aria-current',String(i===active)));q('status').hidden=!started;q('status').textContent='만난 동물 '+met.size+'/2 · 관찰 기록 '+understood.size+'/2 · 강가 정화 '+cleaned+'/3'}
+function dialogue(i,action){
+  const animal=animals[i],state=states[i];
+  const awaiting=state.stage==='initial';
+  let line=animal.hello,record='';
+  const answers=[['guessFood','먹이를 찾고 있어'],['guessSound','낯선 소리가 신경 쓰여'],['guessCalm','이제 마음이 놓였어'],['back','대화로 돌아가기']];
+  const expected=state.stage==='calm'?'guessCalm':state.stage==='wary'||i===2?'guessSound':'guessFood';
+  let choosing=false;
+  if(action?.startsWith('guess')){
+    const explanation=expected==='guessFood'?animal.hungry:expected==='guessCalm'?animal.calm:
+      '조금 긴장돼. 낯선 소리가 나서 잠깐 멈추고 주변을 살피고 있어.';
+    line=(action===expected?'응, 잘 살펴봤네! ':'그렇게 보일 수도 있겠다. ')+explanation;
+    record='행동 단서는 마음을 짐작하는 데 도움이 돼요. 같은 행동도 상황에 따라 다르게 해석할 수 있어요.';
+  }
+  switch(action){
+    case 'hungry': line=animal.hungry;break;
+    case 'feeling': line=animal.feeling;break;
+    case 'infer':
+      choosing=true;
+      line='지금 어떤 상태인지 행동을 보고 짐작해 볼까요?';
+      break;
+    case 'watch':
+      line=state.stage==='calm'?'이제 조금 편해졌어. 여기서 천천히 둘러볼래?':animal.feeling;
+      record='행동 단서 · '+(state.stage==='calm'?animal.calmCue:animal.waryCue);
+      break;
+    case 'near':
+      state.stage='wary';
+      line=animal.tooClose;
+      break;
+    case 'help':state.asked=true;line=animal.help;break;
+    case 'space':
+      state.stage='calm';
+      line=animal.calm;
+      understood.add(i);
+      record='관찰 기록 · '+animal.note;
+      break;
+    case 'fact':
+      line=state.last||animal.hello;
+      record='생태 노트 · '+animal.fact;
+      break;
+  }
+  if(!action&&!awaiting)line=state.stage==='calm'?animal.calm:animal.tooClose;
+  state.last=line;
+  q('speaker').textContent=stops[i].name;
+  q('line').textContent=line;
+  q('mood').textContent=state.stage==='calm'?'편안해짐':state.stage==='wary'||i===2?'경계 중':'주변 탐색 중';
+  q('mood').hidden=choosing;
+  if(action==='hungry')q('mood').textContent=i===1?'먹이를 찾는 중':'낯선 소리가 신경 쓰임';
+  q('cue').textContent=state.stage==='calm'?animal.calmCue:state.stage==='wary'?animal.waryCue:animal.cue;
+  q('record').textContent=record;
+  q('record').hidden=!record;
+  const choices=choosing?answers:[
+    ['infer','마음 짐작하기'],['hungry','배고파?'],['feeling','지금 기분이 어때?'],['watch','행동 살펴보기'],
+    ...(state.stage==='calm'?[['fact','생태 노트 보기']]:state.asked||state.stage==='wary'?
+      [['space',i===1?'조용히 기다리기':'한 걸음 물러서기']]:
+      [['help','어떻게 도와줄까?'],['near','한 걸음 다가가기']])
+  ];
+  const focused=document.activeElement?.dataset.action;
+  q('choices').replaceChildren(...choices.map(([id,label])=>{
+    const button=document.createElement('button');
+    button.className='choice';
+    button.dataset.action=id;
+    button.textContent=label;
+    button.onclick=()=>dialogue(i,id);
+    return button;
+  }));
+  if(action)(Array.from(q('choices').children).find(b=>b.dataset.action===focused)||q('choices').firstElementChild)?.focus?.();
+  update();
+}
+function open(i){
+  if(animals[i]){
+    q('panel').hidden=true;talking=i;keys.clear();met.add(i);
+    q('dialogue').hidden=false;document.body.classList.add('in-dialogue');
+    dialogue(i);
+    q('choices').firstElementChild?.focus?.();
+    return;
+  }
+  closeDialogue(false);opened=i;const s=stops[i];
+  q('type').textContent=s.type;q('title').textContent=s.name;q('detail').textContent=s.text;q('reply').hidden=true;q('act').hidden=false;q('act').textContent=s.act;q('panel').hidden=false;
+  if(i===3&&cleaned===3){q('act').hidden=true;q('reply').hidden=false;q('reply').textContent='정화 완료. 강가에 남아 있던 쓰레기 세 개를 모두 수거했어요.'}
+}
+q('endDialogue').onclick=()=>closeDialogue();
+q('act').onclick=()=>{const i=opened;q('reply').hidden=false;if(i===3){cleaned=Math.min(3,cleaned+1);q('reply').textContent=cleaned===3?'정화 완료. 이제 강가가 한결 깨끗해졌어요.':'쓰레기를 수거했어요. 남은 쓰레기 '+(3-cleaned)+'개';q('act').hidden=cleaned===3}else q('reply').textContent=stops[i].reply;update()};
+q('enter').onclick=()=>select(0);q('guide').onclick=()=>open(0);q('close').onclick=()=>q('panel').hidden=true;q('bubble').onclick=()=>open(active);
+document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>select(Number(b.dataset.stop)));
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){q('panel').hidden=true;closeDialogue();return}const key=e.key.toLowerCase();if(!started||talking||e.altKey||e.ctrlKey||e.metaKey)return;if(key==='e'&&active>=0){open(active);return}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){keys.add(key);e.preventDefault()}});
+window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
+document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)});
+canvas.onpointerdown=e=>{if(!started||talking)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.007;pitch=Math.max(-.35,Math.min(.4,pitch+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};canvas.onlostpointercapture=()=>drag=null;
+q('shot').onclick=()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='animal-harmony-world.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+function draw(model,offset=[0,0,0],shift=0){gl.uniform3fv(uniforms.offset,offset);gl.uniform1f(uniforms.shift,shift);gl.bindBuffer(gl.ARRAY_BUFFER,model.buf);attributes.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12));gl.drawArrays(gl.TRIANGLES,0,model.count)}
+function frame(ms){const t=ms*.001,dt=Math.min(.035,t-last);last=t;
+const ratio=Math.min(devicePixelRatio,1.7);const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);
+const dir=[Math.sin(yaw),0,-Math.cos(yaw)], right=[Math.cos(yaw),0,Math.sin(yaw)];
+if(started){const down=(a,b)=>Number(keys.has(a)||keys.has(b));const v=down('w','arrowup')-down('s','arrowdown'),j=down('d','arrowright')-down('a','arrowleft');walking=Boolean(v||j);if(walking){const speed=dt*5.8/(Math.hypot(v,j)||1),nx=Math.max(-38,Math.min(38,x+(dir[0]*v+right[0]*j)*speed)),nz=Math.max(-52,Math.min(21,z+(dir[2]*v+right[2]*j)*speed));if(Math.abs(nx-river(nz))>2.7||Math.abs(x-river(z))<2.7){x=nx;z=nz}}
+let closest=6,index=-1;stops.forEach((s,i)=>{const d=Math.hypot(x-s.x,z-s.z);if(d<closest){closest=d;index=i}});if(active!==index){active=index;update()}}
+const gy=height(x,z);
+let eye=started?[x-dir[0]*4.2+right[0]*2.55,gy+2.65+pitch*5,z-dir[2]*4.2+right[2]*2.55]:[-3.6+Math.sin(t*.13)*.7,3.3,11.9];
+let center=started?[x+dir[0]*3.5,gy+1.1,z+dir[2]*3.5]:[.5,1.45,-4];
+cameraBlend+=(Number(Boolean(talking))-cameraBlend)*Math.min(1,dt*8);
+if(talking) lastTalking=talking;
+if(cameraBlend>.005&&lastTalking){
+  const s=stops[lastTalking],base=Math.max(height(s.x,s.z),.035);
+  const target=[s.x+1.35,base+1.72,s.z+4.1],look=[s.x-.25,base+1,s.z];
+  eye=eye.map((value,i)=>value+(target[i]-value)*cameraBlend);
+  center=center.map((value,i)=>value+(look[i]-value)*cameraBlend);
+}
+const f=unit(sub(center,eye)),r=unit(cross(f,[0,1,0])),u=cross(r,f);const aspect=w/h,scale=1.4;
+gl.clearColor(.43,.64,.57,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [name,val] of Object.entries({eye,r,u,f}))gl.uniform3fv(uniforms[name],val);gl.uniform1f(uniforms.aspect,aspect);gl.uniform1f(uniforms.scale,scale);
+draw(scene);draw(rings);
+stops.forEach((s,i)=>{if(i===3&&cleaned===3)return;const yy=Math.max(height(s.x,s.z),.035);if(i!==3){
+  const mood=states[i]?.stage;
+  const step=mood==='wary'?-.30:0;
+  const breathe=Math.sin(t*(mood==='wary'?4:2)+i)*(i===0?.12:mood==='wary'?.052:.023);
+  draw(models[i],[s.x,yy,s.z+step],breathe);
+}else for(let j=cleaned;j<3;j++){const a=[-.55,0,.55][j],b=j%2*.7;draw(litter[j],[s.x+a,yy,s.z+b])}});
+for(const [mx,my,mz,phase] of motes)draw(mote,[mx+Math.sin(t*.55+phase)*.6,my+Math.sin(t*1.2+phase)*.24,mz]);
+if(started&&cameraBlend<.55)draw(avatar,[x,gy,z],walking?Math.abs(Math.sin(t*9))*.075:0);
+const b=q('bubble');b.hidden=true;if(started&&!talking&&active>=0&&q('panel').hidden){const s=stops[active],d=sub([s.x,active===2?2.45:1.88,s.z],eye),depth=dot(d,f);if(depth>.3){const sx=.5+dot(d,r)*scale/depth/aspect*.5,sy=.5-dot(d,u)*scale/depth*.5;if(sx>.08&&sx<.92&&sy>.18&&sy<.84){b.hidden=false;b.textContent=s.name+' · E';b.style.left=(sx*100)+'%';b.style.top=(sy*100)+'%';if(restoreBubbleFocus)b.focus?.();}}}restoreBubbleFocus=false;
+requestAnimationFrame(frame)}
+const litter=Array.from({length:3},(_,i)=>{ell(0,.15,0,.19,.13,.12,rgb(['d7b87b','b4bdca','e3eee0'][i]),6,4);tube([0,.08,0],[.31,.21,.08],.075,.046,rgb('74a8a7'),6);return pack()});update();requestAnimationFrame(frame);
+</script></body></html>
