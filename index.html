@@ -4,6 +4,7 @@
 .dialogue{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:min(750px,92vw);padding:19px 23px;border-radius:22px;background:linear-gradient(140deg,#f2f0ddf5,#dcebdff2);color:#163633;box-shadow:0 22px 65px #061c2390;border:1px solid #f5fff0;max-height:calc(100dvh - 145px);overflow:auto}
 .dialogue header{display:flex;align-items:center;gap:11px;flex-wrap:wrap}.speaker{font-size:19px;font-weight:850}.dialogue .close{margin-left:auto;color:#183a33;line-height:1}.mood{font-size:12px;font-weight:750;color:#30473e;padding:4px 9px;background:#c6dfd0;border-radius:6px}.dialogue blockquote{font-size:clamp(17px,2.3vw,23px);line-height:1.5;font-weight:700;margin:9px 0 5px;min-height:1.5em}.cue{font-size:13px;color:#37584d;margin:0 0 12px}.choices{display:flex;flex-wrap:wrap;gap:7px}.choice{padding:7px 11px;border:1px solid #66887a90;background:#fafbf29c;border-radius:9px;font-size:14px;font-weight:690}.choice:hover{background:#c5e1cf}.choice:focus-visible{outline-color:#305d4a}.record{font-size:13px;margin:10px 0 0;padding:7px 10px;border-left:3px solid #729481;background:#c8ded08f}.in-dialogue .controls{display:none}.in-dialogue .status{display:none}.in-dialogue .dock .hint{display:none}
 @media(max-width:650px){.dialogue{bottom:74px;padding:14px 16px}.choice{font-size:13px}.panel{max-height:75vh;overflow:auto}}
+.talk-marker{position:absolute;transform:translate(-50%,-100%);pointer-events:auto!important;border:1px solid #e4ffb8;background:#173f32e8;color:#f5ffe7;border-radius:22px;padding:6px 11px;font-size:14px;font-weight:750;box-shadow:0 3px 14px #163c3466;white-space:nowrap}.talk-marker:hover{background:#376e49}
 </style></head><body><canvas id="world" tabindex="0" aria-label="숲과 강이 이어지는 3D 전시 공간"></canvas><div class="ui">
 <header class="top"><div class="brand"><span>✳</span>ANIMAL HARMONY WORLD</div><div class="tools"><button class="pill" id="guide">전시 안내</button><button class="pill" id="shot" aria-label="3D 장면 스크린샷">촬영</button></div></header>
 <div class="status" id="status" aria-live="polite" hidden></div>
@@ -23,14 +24,14 @@ const canvas=q('world'), gl=canvas.getContext('webgl',{antialias:true,preserveDr
 if(!gl){q('error').hidden=false;throw Error('WebGL unavailable')}
 const vertex=`
 precision mediump float;
-attribute vec3 p;attribute vec3 c;uniform vec3 eye,r,u,f,offset;uniform float aspect,shift,scale,time,water,heading;varying vec3 color;varying float depth;varying vec3 wp;
-void main(){vec3 world=vec3(p.x*cos(heading)+p.z*sin(heading),p.y,-p.x*sin(heading)+p.z*cos(heading))+offset;world.y+=shift+water*(.018*sin(world.z*2.-time*2.)+.012*sin(world.x*3.+time));vec3 d=world-eye;float z=dot(d,f);depth=z;color=c;wp=world;gl_Position=vec4(dot(d,r)*scale/aspect,dot(d,u)*scale,z*1.002-.14,z);}`;
+attribute vec3 p;attribute vec3 c;uniform vec3 eye,r,u,f,offset;uniform float aspect,shift,scale,time,water,heading,tilt,size;varying vec3 color;varying float depth;varying vec3 wp;
+void main(){vec3 local=vec3(p.x,p.y*cos(tilt)-p.z*sin(tilt),p.y*sin(tilt)+p.z*cos(tilt))*size;vec3 world=vec3(local.x*cos(heading)+local.z*sin(heading),local.y,-local.x*sin(heading)+local.z*cos(heading))+offset;world.y+=shift+water*(.018*sin(world.z*2.-time*2.)+.012*sin(world.x*3.+time));vec3 d=world-eye;float z=dot(d,f);depth=z;color=c;wp=world;gl_Position=vec4(dot(d,r)*scale/aspect,dot(d,u)*scale,z*1.002-.14,z);}`;
 const fragment=`
 precision mediump float;uniform float opacity,time,water;varying vec3 color;varying float depth;varying vec3 wp;
 void main(){float fog=1.-exp(-max(depth,0.)*.023);float sun=exp(-dot(wp.xz-vec2(4.,-1.),wp.xz-vec2(4.,-1.))*.036);vec3 surface=color+water*vec3(.07,.11,.10)*pow(.5+.5*sin(wp.z*5.-time*3.+sin(wp.x*2.)),6.);vec3 lit=surface*(1.30+.30*sun)+vec3(.11,.09,.025)*(.45+sun);gl_FragColor=vec4(mix(lit,vec3(.73,.83,.57),fog*.70),opacity);}`;
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-const uniforms=Object.fromEntries(['eye','r','u','f','offset','aspect','shift','scale','opacity','time','water','heading'].map(n=>[n,gl.getUniformLocation(program,n)]));
+const uniforms=Object.fromEntries(['eye','r','u','f','offset','aspect','shift','scale','opacity','time','water','heading','tilt','size'].map(n=>[n,gl.getUniformLocation(program,n)]));
 const attributes=['p','c'].map(n=>gl.getAttribLocation(program,n));attributes.forEach(i=>gl.enableVertexAttribArray(i));gl.enable(gl.DEPTH_TEST);
 const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -53,8 +54,9 @@ const flowingWater=pack();
 const path=z=>-1+2.5*Math.sin(z*.14);
 for(let z=-43;z<22;z+=.7){const p=(v,o)=>[path(v)+o,height(path(v)+o,v)+.036,v];quad(p(z,-1),p(z,1),p(z+.7,1),p(z+.7,-1),rgb(rand()<.4?'716a4b':'796f51'))}
 const stops=[{x:0,z:5,type:'전시 안내',name:'숲의 안내자',text:'이 숲에는 여우와 노루가 살고 있어요. 먼저 행동을 살펴보고 오늘 기분이 어떤지 물어보세요. 대화는 가상으로 구성되어 있어요. 강가에서는 서식지를 함께 돌볼 수 있어요.',act:'숲 지도 보기',reply:'아래의 지점을 선택하면 바로 이동할 수 있어요. 천천히 걸으며 강과 숲을 둘러봐도 좋아요.'},{x:4,z:-1,name:'붉은여우 모루'},{x:-4.8,z:-10,name:'노루 이슬'},{x:6.5,z:-17,type:'공존 활동 · 강가 정화',name:'강가를 함께 돌봐요',text:'강가에 버려진 쓰레기를 수거해 동물들이 물을 마시고 몸을 숨길 수 있는 공간을 지켜 주세요.',act:'쓰레기 수거하기'}];
+const treeObstacles=[];
 for(let i=0;i<230;i++){const x=(rand()-.5)*98,z=18-rand()*76;if(Math.abs(x-river(z))<4||Math.abs(x-path(z))<2.6||stops.some(s=>Math.hypot(s.x-x,s.z+2.5-z)<5.8)||Math.hypot(x+3.6,z-11.9)<3)continue;
-const h=4+rand()*12,y=height(x,z),rad=.25+h*.041,lean=(rand()-.5)*2;
+const h=4+rand()*12,y=height(x,z),rad=.25+h*.041,lean=(rand()-.5)*2;treeObstacles.push({x,z,r:rad+.6});
 tube([x,y,z],[x+lean,y+h*.92,z+.4],rad,rad*.37,rgb(i%2?'423f36':'534837'));
 for(let j=0;j<4;j++){const a=j*1.72+i,bx=x+Math.sin(a)*h*.19,bz=z+Math.cos(a)*h*.17,by=y+h*(.63+j*.093);tube([x+lean*.6,by-1.45,z],[bx,by,bz],rad*.48,.055,rgb('51483a'),5);ell(bx,by+.45,bz,h*.23,h*.13,h*.2,rgb(['37644b','4e7651','254d42','648653'][j]),7,4)}}
 for(let i=0;i<1700;i++){const x=(rand()-.5)*79,z=22-rand()*73;if(Math.abs(x-river(z))<2.5||Math.abs(x-path(z))<1.25)continue;const y=height(x,z),h=.12+rand()*.61;const c=rgb(['4f8352','61945b','739967','9db879'][i%4]);for(let j=0;j<3;j++){const o=(j-1)*.16;tri([x+o-.07,y,z],[x+o+.08,y,z+.09],[x+o*2,y+h,z+.22],c)}if(i%13===0)ell(x,y+h,z+.22,.095,.07,.095,rgb(i%2?'c6db9b':'e6baa3'),5,3)}
@@ -72,10 +74,10 @@ for(let i=0;i<22;i++){
 const sunbeams=pack();
 const ivory=rgb('f0dbb6'), dark=rgb('292b2c'), teal=rgb('a5f4d0');
 function fox(){const red=rgb('d67b48'), orange=rgb('ef9856');ell(0,.64,-.2,.34,.36,.67,red);ell(0,.76,.23,.25,.37,.28,ivory);ell(0,1.08,.43,.34,.32,.31,orange);ell(0,.96,.67,.24,.17,.26,ivory);ell(0,1,.87,.09,.07,.08,dark);
-for(const x of [-.2,.2]){tube([x,1.22,.42],[x*1.38,1.66,.39],.16,0,red,5);tube([x,1.27,.49],[x*1.38,1.57,.43],.085,0,ivory,4);ell(x*.88,1.13,.66,.039,.048,.048,dark);for(const z of [-.56,.18]){tube([x,.53,z],[x,.12,z+.025],.11,.069,red);ell(x,.1,z+.056,.093,.085,.116,dark)}}
+for(const x of [-.2,.2]){tube([x,1.22,.42],[x*1.38,1.66,.39],.16,0,red,5);tube([x,1.27,.49],[x*1.38,1.57,.43],.085,0,ivory,4);ell(x*.88,1.13,.66,.039,.048,.048,dark)}
 ell(-.35,.63,-.91,.29,.24,.54,orange,9,6,.35);ell(-.47,.69,-1.27,.22,.2,.27,ivory)}
 function deer(){const brown=rgb('9b6746'), tan=rgb('c19166');ell(0,1.08,-.25,.38,.39,.81,brown);ell(0,1.11,-.91,.27,.28,.22,ivory);tube([0,1.1,.23],[0,1.83,.59],.26,.17,tan);ell(0,1.83,.65,.24,.28,.3,tan);ell(0,1.72,.865,.175,.13,.22,ivory);ell(0,1.76,1.04,.07,.053,.06,dark);
-for(const x of [-.22,.22]){ell(x*1.35,1.99,.59,.22,.105,.072,tan,8,5,x>0?.65:-.65);ell(x*.83,1.9,.835,.035,.044,.04,dark);for(const z of [-.77,.22]){tube([x,.9,z],[x,.42,z-.07],.104,.057,brown);tube([x,.42,z-.07],[x,.09,z+.03],.06,.04,tan);ell(x,.075,z+.055,.067,.06,.101,dark)}}}
+for(const x of [-.22,.22]){ell(x*1.35,1.99,.59,.22,.105,.072,tan,8,5,x>0?.65:-.65);ell(x*.83,1.9,.835,.035,.044,.04,dark)}}
 function guide(){ell(0,1,0,.24,.29,.24,teal);ell(0,1.07,.16,.185,.13,.12,rgb('23564c'));for(const x of [-.075,.075])ell(x,1.09,.265,.026,.034,.02,ivory);for(const x of [-.29,.29])ell(x,.99,0,.09,.13,.095,teal);ring(0,.75,0,.29,.025,teal)}
 const models=[guide,fox,deer].map(fn=>{fn();return pack()});
 // A river fish arcs from water level up to the player's waist (0.85 units).
@@ -84,18 +86,73 @@ tri([0,0,-.25],[-.19,.04,-.51],[.19,.04,-.51],rgb('df8950'));
 for(const side of [-1,1])ell(side*.105,.04,.16,.025,.027,.028,dark,5,3);
 const fish=pack();
 const homes=stops.map(s=>({x:s.x,z:s.z}));
-const patrol={1:{angle:0,speed:.65,radius:2.2},2:{angle:2.2,speed:1.15,radius:3.1}};
-function moveResidents(dt,t){
-  // Pause the animal being spoken to so its face stays framed throughout dialogue.
-  for(const i of [1,2]){
-    if(talking===i)continue;
-    const route=patrol[i];route.angle+=dt*route.speed/route.radius;
-    stops[i].x=homes[i].x+Math.cos(route.angle)*route.radius;
-    stops[i].z=homes[i].z+Math.sin(route.angle)*route.radius*.72;
+// Each resident chooses destinations across the forest, rather than orbiting a home.
+function makeRoute(speed){return {speed,heading:0,stride:0,moving:false,pause:0,target:null};}
+const patrol={1:makeRoute(.62),2:makeRoute(2.05)};
+function safeGround(x,z){return x<river(z)-3.6&&x>-25&&x<8&&z>-44&&z<18&&treeObstacles.every(o=>Math.hypot(x-o.x,z-o.z)>o.r+.35);}
+function chooseDestination(s){
+  for(let tries=0;tries<70;tries++){
+    const angle=rand()*Math.PI*2,dist=5+rand()*13;
+    const tx=s.x+Math.cos(angle)*dist,tz=s.z+Math.sin(angle)*dist;
+    if(!safeGround(tx,tz))continue;
+    let clear=true;for(let j=1;j<=16;j++)if(!safeGround(s.x+(tx-s.x)*j/16,s.z+(tz-s.z)*j/16)){clear=false;break;}
+    if(clear)return {x:tx,z:tz};
   }
-  stops[0].x=homes[0].x+Math.cos(t*.35)*1.4;
-  stops[0].z=homes[0].z+Math.sin(t*.35)*1.4;
+  return null;
 }
+function roam(s,route,dt,paused=false){
+  route.moving=false;
+  if(paused){route.heading+=Math.atan2(Math.sin(-route.heading),Math.cos(-route.heading))*Math.min(1,dt*7);return;}
+  route.pause=Math.max(0,route.pause-dt);if(route.pause)return;
+  if(!route.target)route.target=chooseDestination(s);
+  if(!route.target)return;
+  const dx=route.target.x-s.x,dz=route.target.z-s.z,d=Math.hypot(dx,dz);
+  if(d<.2){route.target=null;route.pause=route.speed>1?.3+rand():1+rand()*2;return;}
+  const desired=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(desired-route.heading),Math.cos(desired-route.heading));
+  route.heading+=turn*Math.min(1,dt*4);
+  const step=Math.min(d,route.speed*dt*Math.max(.22,Math.cos(turn)));
+  const nx=s.x+dx/d*step,nz=s.z+dz/d*step;
+  if(!safeGround(nx,nz)){route.target=null;return;}
+  s.x=nx;s.z=nz;route.stride+=step*(route.speed>1?5.8:7);route.moving=true;
+}
+function rabbit(){
+  const fur=rgb('c9b7a0');ell(0,.43,-.12,.25,.29,.38,fur);ell(0,.67,.24,.21,.22,.22,fur);
+  for(const side of [-1,1]){ell(side*.105,1,.23,.07,.29,.07,fur);ell(side*.16,.72,.39,.025,.03,.025,dark);}
+  ell(0,.61,.44,.06,.045,.055,ivory);ell(0,.52,-.48,.13,.13,.12,ivory);
+}
+function boar(){
+  const fur=rgb('786455');ell(0,.67,-.15,.36,.36,.62,fur);ell(0,.64,.42,.3,.29,.34,fur);ell(0,.57,.73,.22,.13,.12,rgb('b7917b'));
+  for(const side of [-1,1]){ell(side*.23,.92,.36,.12,.18,.08,fur);ell(side*.21,.72,.62,.035,.034,.028,dark);}
+}
+const rabbitBody=(()=>{rabbit();return pack()})(),boarBody=(()=>{boar();return pack()})();
+function limbMesh(length,radius,col){tube([0,0,0],[0,-length,0],radius,radius*.65,col,6);return pack();}
+const rigs={
+  fox:{body:models[1],hip:.53,side:.2,front:.18,back:-.56,upper:.23,lower:.25,fur:rgb('d67b48'),foot:dark},
+  deer:{body:models[2],hip:.94,side:.22,front:.22,back:-.77,upper:.45,lower:.43,fur:rgb('a77b54'),foot:dark},
+  rabbit:{body:rabbitBody,hip:.34,side:.17,front:.18,back:-.31,upper:.14,lower:.15,fur:rgb('c9b7a0'),foot:ivory},
+  boar:{body:boarBody,hip:.48,side:.25,front:.28,back:-.51,upper:.21,lower:.22,fur:rgb('786455'),foot:dark}
+};
+for(const rig of Object.values(rigs)){
+  rig.upperMesh=limbMesh(rig.upper,.065,rig.fur);rig.lowerMesh=limbMesh(rig.lower,.045,rig.fur);
+  ell(0,-rig.lower,.035,.068,.06,.105,rig.foot,6,3);rig.hoof=pack();
+}
+const wildlife=Array.from({length:18},(_,i)=>{
+  let pos={x:-14+rand()*19,z:12-rand()*48};
+  for(let j=0;j<100&&!safeGround(pos.x,pos.z);j++)pos={x:-21+rand()*27,z:15-rand()*55};
+  const species=['rabbit','deer','fox','boar','rabbit','deer'][i%6];
+  return {...pos,species,scale:species==='deer'?.78:.8+rand()*.25,route:makeRoute(species==='deer'?1.7:species==='rabbit'?.85:species==='fox'?.55:.65)};
+});
+function moveResidents(dt,t){
+  for(const i of [1,2])roam(stops[i],patrol[i],dt,talking===i);
+  for(const s of wildlife)roam(s,s.route,dt);
+  stops[0].x=homes[0].x+Math.cos(t*.35)*1.4;stops[0].z=homes[0].z+Math.sin(t*.35)*1.4;
+}
+// Only these two residents receive conversation markers and can enter dialogue.
+const talkMarkers=[1,2].map(i=>{
+  const b=document.createElement('button');b.className='talk-marker';b.hidden=true;
+  b.textContent='💬 '+(i===1?'모루':'이슬')+' · E';b.setAttribute('aria-label',stops[i].name+'와 대화');
+  b.onclick=()=>{if(!started)select(i);open(i)};document.querySelector('.ui').append(b);return {i,b};
+});
 for(let i=0;i<stops.length;i++){const s=stops[i];const y=Math.max(.09,height(s.x,s.z)+.08);ring(s.x,y,s.z,1.27,.04,teal);ring(s.x,y-.012,s.z,1.42,.013,rgb('78bfa0'));ell(s.x,y-.04,s.z,1.26,.035,1.26,rgb('406655'),18,3)}
 const rings=pack();
 const motes=[];for(let i=0;i<68;i++)motes.push([(rand()-.5)*49,.45+rand()*9,12-rand()*55,rand()*7]);ell(0,0,0,.037,.037,.037,rgb('e1ed9a'),5,3);const mote=pack();
@@ -250,7 +307,23 @@ window.addEventListener('keyup',e=>keys.delete(({KeyW:'w',KeyA:'a',KeyS:'s',KeyD
 document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)});
 canvas.onpointerdown=e=>{canvas.focus({preventScroll:true});if(!started||talking)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.007;pitch=Math.max(-.35,Math.min(.4,pitch+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};canvas.onlostpointercapture=()=>drag=null;
 q('shot').onclick=()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='animal-harmony-world.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
-function draw(model,offset=[0,0,0],shift=0,heading=0){gl.uniform1f(uniforms.heading,heading);gl.uniform3fv(uniforms.offset,offset);gl.uniform1f(uniforms.shift,shift);gl.bindBuffer(gl.ARRAY_BUFFER,model.buf);attributes.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12));gl.drawArrays(gl.TRIANGLES,0,model.count)}
+function draw(model,offset=[0,0,0],shift=0,heading=0,tilt=0,size=1){gl.uniform1f(uniforms.tilt,tilt);gl.uniform1f(uniforms.size,size);gl.uniform1f(uniforms.heading,heading);gl.uniform3fv(uniforms.offset,offset);gl.uniform1f(uniforms.shift,shift);gl.bindBuffer(gl.ARRAY_BUFFER,model.buf);attributes.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12));gl.drawArrays(gl.TRIANGLES,0,model.count)}
+function drawAnimal(species,s,route,size=1,paused=false){
+  const rig=rigs[species],running=species==='deer'||species==='rabbit',phase=route.stride;
+  const moving=route.moving&&!paused,bounce=moving?(running?Math.max(0,Math.sin(phase*2))*.19:Math.cos(phase*2)*.018):0;
+  const base=height(s.x,s.z)+.05+bounce*size,heading=route.heading;
+  draw(rig.body,[s.x,base,s.z],0,heading,moving&&running?Math.sin(phase*2)*.035:0,size);
+  for(const side of [-1,1])for(const front of [false,true]){
+    const hipX=rig.side*side,hipZ=front?rig.front:rig.back;
+    const hip=[s.x+(hipX*Math.cos(heading)+hipZ*Math.sin(heading))*size,base+rig.hip*size,s.z+(-hipX*Math.sin(heading)+hipZ*Math.cos(heading))*size];
+    const legPhase=phase+(running?(front?0:Math.PI)+side*.22:(side>0?Math.PI:0)+(front?0:Math.PI));
+    const swing=moving?Math.sin(legPhase)*(running?.85:.48):0;
+    const bend=moving?Math.max(0,Math.cos(legPhase))*(running?1.1:.65):.08;
+    draw(rig.upperMesh,hip,0,heading,swing,size);
+    const knee=[hip[0]-rig.upper*Math.sin(swing)*Math.sin(heading)*size,hip[1]-rig.upper*Math.cos(swing)*size,hip[2]-rig.upper*Math.sin(swing)*Math.cos(heading)*size];
+    draw(rig.lowerMesh,knee,0,heading,swing-bend,size);draw(rig.hoof,knee,0,heading,swing-bend,size);
+  }
+}
 function frame(ms){const t=ms*.001,dt=Math.min(.035,t-last);last=t;moveResidents(dt,t);
 const ratio=Math.min(devicePixelRatio,1.7);const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);
 const dir=[Math.sin(yaw),0,-Math.cos(yaw)], right=[Math.cos(yaw),0,Math.sin(yaw)];
@@ -283,17 +356,23 @@ const jumpPhase=(t*.65)%1,jump=jumpPhase<.65?Math.sin(jumpPhase/.65*Math.PI):0;
 const fishZ=-16+Math.sin(t*.7)*.4,fishX=river(fishZ)-.4;
 draw(fish,[fishX,-.20+1.05*jump,fishZ]);
 stops.forEach((s,i)=>{if(i===3&&cleaned===3)return;const yy=Math.max(height(s.x,s.z),.035);if(i!==3){
-  const mood=states[i]?.stage;
-  const step=mood==='wary'?-.30:0;
-  const breathe=Math.sin(t*(mood==='wary'?4:2)+i)*(i===0?.12:mood==='wary'?.052:.023)+(i>0&&talking!==i?Math.abs(Math.sin(t*(i===2?8:5)))*.065:0);
-  draw(models[i],[s.x,yy,s.z+step],breathe,i>0&&talking!==i?Math.atan2(-Math.sin(patrol[i].angle),.72*Math.cos(patrol[i].angle)):0);
+  if(i===0)draw(models[0],[s.x,yy,s.z],Math.sin(t*2)*.12);
+  else drawAnimal(i===1?'fox':'deer',s,patrol[i],1,talking===i);
 }else for(let j=cleaned;j<3;j++){const a=[-.55,0,.55][j],b=j%2*.7;draw(litter[j],[s.x+a,yy,s.z+b])}});
+for(const s of wildlife)drawAnimal(s.species,s,s.route,s.scale);
 for(const [mx,my,mz,phase] of motes)draw(mote,[mx+Math.sin(t*.55+phase)*.6,my+Math.sin(t*1.2+phase)*.24,mz]);
 if(started&&!talking&&cameraBlend<.05)draw(avatar,[x,gy,z],walking?Math.abs(Math.sin(t*9))*.075:0);
 gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
 gl.uniform1f(uniforms.opacity,.035+.008*Math.sin(t*.6));draw(sunbeams);
 gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(uniforms.opacity,1);
-const b=q('bubble');b.hidden=true;if(started&&!talking&&active>=0&&q('panel').hidden){const s=stops[active],d=sub([s.x,active===2?2.45:1.88,s.z],eye),depth=dot(d,f);if(depth>.3){const sx=.5+dot(d,r)*scale/depth/aspect*.5,sy=.5-dot(d,u)*scale/depth*.5;if(sx>.08&&sx<.92&&sy>.18&&sy<.84){b.hidden=false;b.textContent=s.name+' · E';b.style.left=(sx*100)+'%';b.style.top=(sy*100)+'%';if(restoreBubbleFocus)b.focus?.();}}}restoreBubbleFocus=false;
+for(const {i,b} of talkMarkers){
+  b.hidden=true;if(talking)continue;
+  const s=stops[i],d=sub([s.x,height(s.x,s.z)+(i===2?2.5:2.03),s.z],eye),depth=dot(d,f);
+  if(depth<.4)continue;
+  const sx=.5+dot(d,r)*scale/depth/aspect*.5,sy=.5-dot(d,u)*scale/depth*.5;
+  if(sx>.04&&sx<.96&&sy>.09&&sy<.87){b.hidden=false;b.style.left=(sx*100)+'%';b.style.top=(sy*100)+'%';}
+}
+const b=q('bubble');b.hidden=true;if(started&&!talking&&active>=0&&!animals[active]&&q('panel').hidden){const s=stops[active],d=sub([s.x,active===2?2.45:1.88,s.z],eye),depth=dot(d,f);if(depth>.3){const sx=.5+dot(d,r)*scale/depth/aspect*.5,sy=.5-dot(d,u)*scale/depth*.5;if(sx>.08&&sx<.92&&sy>.18&&sy<.84){b.hidden=false;b.textContent=s.name+' · E';b.style.left=(sx*100)+'%';b.style.top=(sy*100)+'%';if(restoreBubbleFocus)b.focus?.();}}}restoreBubbleFocus=false;
 requestAnimationFrame(frame)}
 const litter=Array.from({length:3},(_,i)=>{ell(0,.15,0,.19,.13,.12,rgb(['d7b87b','b4bdca','e3eee0'][i]),6,4);tube([0,.08,0],[.31,.21,.08],.075,.046,rgb('74a8a7'),6);return pack()});update();requestAnimationFrame(frame);
 </script></body></html>
