@@ -179,7 +179,7 @@ function dialogue(i,action){
 }
 function open(i){
   if(animals[i]){
-    q('panel').hidden=true;talking=i;keys.clear();met.add(i);
+    q('panel').hidden=true;talking=i;keys.clear();drag=null;walking=false;met.add(i);
     q('dialogue').hidden=false;document.body.classList.add('in-dialogue');
     dialogue(i);
     q('choices').firstElementChild?.focus?.();
@@ -193,7 +193,7 @@ q('endDialogue').onclick=()=>closeDialogue();
 q('act').onclick=()=>{const i=opened;q('reply').hidden=false;if(i===3){cleaned=Math.min(3,cleaned+1);q('reply').textContent=cleaned===3?'정화 완료. 이제 강가가 한결 깨끗해졌어요.':'쓰레기를 수거했어요. 남은 쓰레기 '+(3-cleaned)+'개';q('act').hidden=cleaned===3}else q('reply').textContent=stops[i].reply;update()};
 q('enter').onclick=()=>select(0);q('guide').onclick=()=>open(0);q('close').onclick=()=>q('panel').hidden=true;q('bubble').onclick=()=>open(active);
 document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>select(Number(b.dataset.stop)));
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){q('panel').hidden=true;closeDialogue();return}const key=e.key.toLowerCase();if(!started||talking||e.altKey||e.ctrlKey||e.metaKey)return;if(key==='e'&&active>=0){open(active);return}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){keys.add(key);e.preventDefault()}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){q('panel').hidden=true;closeDialogue();return}const key=e.key.toLowerCase();if(!started||talking||e.altKey||e.ctrlKey||e.metaKey)return;if(key==='e'&&active>=0){e.preventDefault();if(!e.repeat)open(active);return}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){keys.add(key);e.preventDefault()}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)});
 canvas.onpointerdown=e=>{if(!started||talking)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.007;pitch=Math.max(-.35,Math.min(.4,pitch+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};canvas.onlostpointercapture=()=>drag=null;
@@ -207,15 +207,22 @@ let closest=6,index=-1;stops.forEach((s,i)=>{const d=Math.hypot(x-s.x,z-s.z);if(
 const gy=height(x,z);
 let eye=started?[x-dir[0]*4.2+right[0]*2.55,gy+2.65+pitch*5,z-dir[2]*4.2+right[2]*2.55]:[-3.6+Math.sin(t*.13)*.7,3.3,11.9];
 let center=started?[x+dir[0]*3.5,gy+1.1,z+dir[2]*3.5]:[.5,1.45,-4];
-cameraBlend+=(Number(Boolean(talking))-cameraBlend)*Math.min(1,dt*8);
+cameraBlend+=(Number(Boolean(talking))-cameraBlend)*(1-Math.exp(-dt*8));
+const aspect=w/h,scale=1.4+cameraBlend*.6;
 if(talking) lastTalking=talking;
 if(cameraBlend>.005&&lastTalking){
   const s=stops[lastTalking],base=Math.max(height(s.x,s.z),.035);
-  const target=[s.x+1.35,base+1.72,s.z+4.1],look=[s.x-.25,base+1,s.z];
+  // Keep the animal's face in the open space above the dialogue, at every viewport size.
+  const face=base+(lastTalking===2?1.85:1.13);
+  const dialogueTop=q('dialogue').hidden?canvas.clientHeight*.62:q('dialogue').getBoundingClientRect().top;
+  const faceScreenY=Math.max(.20,Math.min(.36,(72+Math.max(72,dialogueTop))*.5/canvas.clientHeight));
+  const distance=Math.max(lastTalking===2?2.8:2.35,1.45/Math.max(aspect,.4));
+  const target=[s.x+.3,face+.12,s.z+distance];
+  const look=[s.x,face-(1-2*faceScreenY)*distance/scale,s.z];
   eye=eye.map((value,i)=>value+(target[i]-value)*cameraBlend);
   center=center.map((value,i)=>value+(look[i]-value)*cameraBlend);
 }
-const f=unit(sub(center,eye)),r=unit(cross(f,[0,1,0])),u=cross(r,f);const aspect=w/h,scale=1.4;
+const f=unit(sub(center,eye)),r=unit(cross(f,[0,1,0])),u=cross(r,f);
 gl.clearColor(.43,.64,.57,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [name,val] of Object.entries({eye,r,u,f}))gl.uniform3fv(uniforms[name],val);gl.uniform1f(uniforms.aspect,aspect);gl.uniform1f(uniforms.scale,scale);
 draw(scene);draw(rings);
 stops.forEach((s,i)=>{if(i===3&&cleaned===3)return;const yy=Math.max(height(s.x,s.z),.035);if(i!==3){
@@ -225,7 +232,7 @@ stops.forEach((s,i)=>{if(i===3&&cleaned===3)return;const yy=Math.max(height(s.x,
   draw(models[i],[s.x,yy,s.z+step],breathe);
 }else for(let j=cleaned;j<3;j++){const a=[-.55,0,.55][j],b=j%2*.7;draw(litter[j],[s.x+a,yy,s.z+b])}});
 for(const [mx,my,mz,phase] of motes)draw(mote,[mx+Math.sin(t*.55+phase)*.6,my+Math.sin(t*1.2+phase)*.24,mz]);
-if(started&&cameraBlend<.55)draw(avatar,[x,gy,z],walking?Math.abs(Math.sin(t*9))*.075:0);
+if(started&&!talking&&cameraBlend<.05)draw(avatar,[x,gy,z],walking?Math.abs(Math.sin(t*9))*.075:0);
 const b=q('bubble');b.hidden=true;if(started&&!talking&&active>=0&&q('panel').hidden){const s=stops[active],d=sub([s.x,active===2?2.45:1.88,s.z],eye),depth=dot(d,f);if(depth>.3){const sx=.5+dot(d,r)*scale/depth/aspect*.5,sy=.5-dot(d,u)*scale/depth*.5;if(sx>.08&&sx<.92&&sy>.18&&sy<.84){b.hidden=false;b.textContent=s.name+' · E';b.style.left=(sx*100)+'%';b.style.top=(sy*100)+'%';if(restoreBubbleFocus)b.focus?.();}}}restoreBubbleFocus=false;
 requestAnimationFrame(frame)}
 const litter=Array.from({length:3},(_,i)=>{ell(0,.15,0,.19,.13,.12,rgb(['d7b87b','b4bdca','e3eee0'][i]),6,4);tube([0,.08,0],[.31,.21,.08],.075,.046,rgb('74a8a7'),6);return pack()});update();requestAnimationFrame(frame);
