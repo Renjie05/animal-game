@@ -22,13 +22,14 @@ const q=id=>document.getElementById(id);
 const canvas=q('world'), gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
 if(!gl){q('error').hidden=false;throw Error('WebGL unavailable')}
 const vertex=`
+precision mediump float;
 attribute vec3 p;attribute vec3 c;uniform vec3 eye,r,u,f,offset;uniform float aspect,shift,scale,time,water,heading;varying vec3 color;varying float depth;varying vec3 wp;
 void main(){vec3 world=vec3(p.x*cos(heading)+p.z*sin(heading),p.y,-p.x*sin(heading)+p.z*cos(heading))+offset;world.y+=shift+water*(.018*sin(world.z*2.-time*2.)+.012*sin(world.x*3.+time));vec3 d=world-eye;float z=dot(d,f);depth=z;color=c;wp=world;gl_Position=vec4(dot(d,r)*scale/aspect,dot(d,u)*scale,z*1.002-.14,z);}`;
 const fragment=`
 precision mediump float;uniform float opacity,time,water;varying vec3 color;varying float depth;varying vec3 wp;
 void main(){float fog=1.-exp(-max(depth,0.)*.023);float sun=exp(-dot(wp.xz-vec2(4.,-1.),wp.xz-vec2(4.,-1.))*.036);vec3 surface=color+water*vec3(.07,.11,.10)*pow(.5+.5*sin(wp.z*5.-time*3.+sin(wp.x*2.)),6.);vec3 lit=surface*(1.30+.30*sun)+vec3(.11,.09,.025)*(.45+sun);gl_FragColor=vec4(mix(lit,vec3(.73,.83,.57),fog*.70),opacity);}`;
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
-const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);gl.useProgram(program);
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
 const uniforms=Object.fromEntries(['eye','r','u','f','offset','aspect','shift','scale','opacity','time','water','heading'].map(n=>[n,gl.getUniformLocation(program,n)]));
 const attributes=['p','c'].map(n=>gl.getAttribLocation(program,n));attributes.forEach(i=>gl.enableVertexAttribArray(i));gl.enable(gl.DEPTH_TEST);
 const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
